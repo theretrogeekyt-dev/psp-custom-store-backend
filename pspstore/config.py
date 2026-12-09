@@ -31,6 +31,12 @@ CONTENT_DIR = _env("PSP_CONTENT_DIR", "content")
 CERT_DIR = _env("PSP_CERT_DIR", "certs")
 LATEST_FW = _env("PSP_LATEST_FW", "6.61")
 
+# Public-resolver hardening (see docs/HOSTING.md).
+DNS_FORWARD_MODE = _env("DNS_FORWARD_MODE", "all").lower()  # "all" or "sony-only"
+DNS_ALLOWED_CLIENTS = [c.strip() for c in _env("DNS_ALLOWED_CLIENTS", "").split(",") if c.strip()]
+DNS_RATE_QPS = float(_env("DNS_RATE_QPS", "20"))      # sustained queries/second per client IP
+DNS_RATE_BURST = float(_env("DNS_RATE_BURST", "60"))  # burst size per client IP
+
 # Sony zones whose names were found in the decrypted 6.61 firmware (see docs/PROTOCOL.md).
 REDIRECT_ZONES = [z.strip().lower() for z in _env(
     "PSP_REDIRECT_ZONES",

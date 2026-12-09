@@ -35,6 +35,9 @@ The PSP always uses DNS port 53 and HTTP/HTTPS 80/443, so the server must bind t
 - **Port 53 already in use:** on Ubuntu/Debian `systemd-resolved` listens on 127.0.0.53:53. Set `DNSStubListener=no` in `/etc/systemd/resolved.conf` and `sudo systemctl restart systemd-resolved`. On Windows, stop any local DNS server (e.g. the "DNS Server" role or Internet Connection Sharing).
 - **Local testing only:** set `PSP_DNS_PORT=5353 PSP_HTTP_PORT=8080 PSP_HTTPS_PORT=8443` (a real PSP cannot use these).
 
+### Public hosting (no PC needed, works from any network)
+See **[docs/HOSTING.md](docs/HOSTING.md)**: put it on a small cloud server with a public IP using `scripts/server-setup.sh`, and GitHub Actions redeploys automatically on every push to `main`. GitHub by itself cannot host this, because it has no public DNS (UDP 53) and no always-on process.
+
 ### Always-on hosting on Linux (systemd)
 `contrib/pspstore.service` is an example unit. It runs as a normal user with `AmbientCapabilities=CAP_NET_BIND_SERVICE`, reads `.env` and restarts on failure. Edit `User`/paths, run `./run.sh` once to create `.venv` and `certs/`, then:
 `sudo cp contrib/pspstore.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now pspstore` (logs: `journalctl -u pspstore -f`).
