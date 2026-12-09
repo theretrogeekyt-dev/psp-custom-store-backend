@@ -6,7 +6,8 @@ A self-hosted replacement backend for the PSP's built-in **PlayStation Store** i
 - `pspstore/dns_server.py`: answers every Sony zone found in firmware 6.61 (`*.ac.playstation.net`, `*.dl.playstation.net`, `*.psp.update.playstation.org`, `*.playstation.net/.org`) with `PSP_SERVER_IP`. All other names are forwarded to `PSP_DNS_UPSTREAM`.
 - `pspstore/web.py`: HTTP and HTTPS endpoints at the exact paths recovered from the firmware. These cover NP auth `/nav/auth`, the commerce2 `/native/<svc>/<action>.action` calls, the NSX catalog entry points `/nsx/psp` and `/nsx/sec/...`, the DRM endpoints `cdp.m`/`kdp.m`/`cap.m`/`startDownloadDRM`, the CDN path `/cdn/...`, the firmware update list `/update/psp/list2/<rg>/...` and the network test `/networktest/trial.txt`. A 480x272 HTML storefront lives at `/store/`.
 - `pspstore/db.py`: SQLite catalog, accounts (PBKDF2), sessions, cart, a wallet that holds server-side credit only, entitlements and one-time download tokens. Downloads support HTTP Range so they can resume.
-- `scripts/gen_certs.py`: generates a custom CA and a wildcard server certificate. **Read [docs/TLS.md](docs/TLS.md) first.**
+- `scripts/gen_certs.py`: generates a custom CA and a server certificate whose SAN covers the exact hostnames the PSP connects to. **Read [docs/TLS.md](docs/TLS.md) first.**
+- `scripts/make_ca_list.py`: builds a `CA_LIST.cer` (your console's roots **+** our CA) to make native HTTPS trusted on a **CFW** console. See [docs/TLS.md](docs/TLS.md) §5.
 
 ## Run (native Python, Linux / macOS / Windows)
 Requirements: Python 3.9 or newer. All settings are environment variables; optionally copy `.env.example` to `.env` (in the folder you start from) and edit it. Real environment variables override `.env`. At minimum set `PSP_SERVER_IP` to this machine's IP as the PSP sees it.
@@ -50,4 +51,12 @@ Tests: `.venv/bin/python -m pytest` (from the repo root).
 Settings > Network Settings > Infrastructure Mode > [New Connection] (or edit an existing one) > SSID/security as usual > Address Settings: **Custom** > IP Address Setting: Automatic > DNS Setting: **Manual** > Primary DNS = `PSP_SERVER_IP`, Secondary DNS = `0.0.0.0` (a real secondary would bypass the redirect) > Proxy: Do Not Use > Save. Run "Test Connection": it fetches `fj00.psp.update.playstation.org/networktest/trial.txt` from this server. Then open the PlayStation Store icon on the XMB.
 
 ## Honest status
-This has **not been tested on a real PSP**. Here is what was verified: 6 automated tests (DNS redirection, auth, the commerce2 purchase flow with wallet/cart/entitlement, Range downloads, the storefront and the update list) and a cert generation run, all on Linux. **The PSP's native store talks to its sign-in, commerce and NSX-secure endpoints over HTTPS and checks certificates against its built-in root list.** Because of that, an unmodified PSP may refuse those connections no matter what DNS says; see docs/TLS.md. The plain-HTTP endpoints (NSX top, CDN, update list, network test, downloads) do not have this problem. See [docs/PROTOCOL.md](docs/PROTOCOL.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+This has **not been tested on a real PSP**. What was verified: 14 automated tests (DNS redirection, auth, the commerce2 purchase flow with wallet/cart/entitlement, Range downloads, the storefront, the update list, cert generation and the `CA_LIST.cer` builder) plus a live TLS handshake (TLS 1.0 + AES-CBC-SHA, the PSP's cipher profile), all on Linux.
+
+**TLS is the one hard constraint, and it is now fully analysed from the decrypted 6.61 firmware** (see [docs/TLS.md](docs/TLS.md)):
+- The sign-in and Store modules (`np_auth`, `np_commerce2`) do the **default** certificate verification and **never disable the hostname check** — confirmed from their import tables. So an **unmodified (OFW) PSP will reject** any cert we can present for `*.playstation.net`, because no trusted-but-public CA will issue one for a domain we don't own. This is a hard wall on OFW, by design.
+- The firmware trust store (`flash0:/data/cert/CA_LIST.cer`) still contains **31 valid roots** (DigiCert, GoDaddy/Starfield G2, GlobalSign, VeriSign, …).
+- **On a CFW console**, add our Root CA to `CA_LIST.cer` with `scripts/make_ca_list.py` and native HTTPS becomes trusted. This is the real path to a fully working native Store.
+- The plain-HTTP endpoints (NSX top, CDN, update list, network test, downloads) and the `/store/` browser storefront work on OFW without any of this.
+
+See [docs/PROTOCOL.md](docs/PROTOCOL.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

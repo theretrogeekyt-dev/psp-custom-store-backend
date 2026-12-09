@@ -29,6 +29,13 @@ HTTPS_PORT = int(_env("PSP_HTTPS_PORT", "443"))
 DB_PATH = _env("PSP_DB_PATH", "data/store.db")
 CONTENT_DIR = _env("PSP_CONTENT_DIR", "content")
 CERT_DIR = _env("PSP_CERT_DIR", "certs")
+# Optional explicit TLS material. Point these at a certificate that the PSP will
+# actually trust: either a cert whose chain roots in flash0:/data/cert/CA_LIST.cer
+# (CFW path, see docs/TLS.md) or any real cert for a domain you control. When unset,
+# the self-signed pair from CERT_DIR/server.{crt,key} is used.
+TLS_CERT = _env("PSP_TLS_CERT", "")   # server (leaf) certificate, PEM
+TLS_KEY = _env("PSP_TLS_KEY", "")     # matching private key, PEM
+TLS_CHAIN = _env("PSP_TLS_CHAIN", "") # optional intermediate chain, PEM (sent to the client)
 LATEST_FW = _env("PSP_LATEST_FW", "6.61")
 
 # Public-resolver hardening (see docs/HOSTING.md).
