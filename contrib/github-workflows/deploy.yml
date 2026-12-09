@@ -23,11 +23,14 @@ jobs:
             echo "::notice::Deploy skipped: DEPLOYHOST / DEPLOYUSER / DEPLOYSSHKEY secrets are not set (see docs/HOSTING.md)."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.skip != 'true'
       - name: Deploy over SSH
         if: steps.check.outputs.skip != 'true'
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          # Repairs common paste problems (CRLF, spaces, one-line key); fails with a clear message otherwise.
+          python3 scripts/normalize-key.py ~/.ssh/id_deploy
           ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
           ssh -n -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
             "sudo /opt/pspstore/scripts/server-update.sh ${GITHUB_SHA}"
