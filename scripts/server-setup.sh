@@ -12,7 +12,8 @@ echo "==> Public IP: $PUBLIC_IP"
 
 echo "==> Installing packages"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
+# Tolerate broken third-party repos (e.g. Hostinger's Monarx repo on new Ubuntu releases).
+apt-get update -qq || echo "WARN: apt-get update reported errors (third-party repo?); continuing"
 apt-get install -y -qq git python3 python3-venv python3-pip curl >/dev/null
 
 id pspstore >/dev/null 2>&1 || useradd --system --home "$APP_DIR" --shell /usr/sbin/nologin pspstore
