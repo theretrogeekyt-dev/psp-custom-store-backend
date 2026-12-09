@@ -1,6 +1,6 @@
 name: Deploy to server
 # Pushes to main are deployed to your always-on server over SSH.
-# Required repo secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (optional: DEPLOY_PORT).
+# Required repo secrets: DEPLOYHOST, DEPLOYUSER, DEPLOYSSHKEY (optional: DEPLOYPORT).
 # The server must have been bootstrapped once with scripts/server-setup.sh (see docs/HOSTING.md).
 on:
   push:
@@ -11,16 +11,16 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_HOST: ${{ secrets.DEPLOYHOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOYUSER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOYPORT || '22' }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOYSSHKEY }}
     steps:
       - name: Check secrets
         id: check
         run: |
           if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
-            echo "::notice::Deploy skipped: DEPLOY_HOST / DEPLOY_USER / DEPLOY_SSH_KEY secrets are not set (see docs/HOSTING.md)."
+            echo "::notice::Deploy skipped: DEPLOYHOST / DEPLOYUSER / DEPLOYSSHKEY secrets are not set (see docs/HOSTING.md)."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Deploy over SSH

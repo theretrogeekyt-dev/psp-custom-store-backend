@@ -68,10 +68,10 @@ echo 'deploy ALL=(root) NOPASSWD: /opt/pspstore/scripts/server-update.sh' | sudo
 ```
 
 In GitHub, go to **repo → Settings → Secrets and variables → Actions** and add these secrets:
-- `DEPLOY_HOST` = server IP
-- `DEPLOY_USER` = `deploy`
-- `DEPLOY_SSH_KEY` = the matching **private** key
-- `DEPLOY_PORT` (optional, defaults to 22)
+- `DEPLOYHOST` = server IP
+- `DEPLOYUSER` = `deploy`
+- `DEPLOYSSHKEY` = the matching **private** key
+- `DEPLOYPORT` (optional, defaults to 22)
 
 From then on, every push to `main` runs `scripts/server-update.sh` on the server, which pulls, installs requirements and restarts the service. You can also trigger it by hand from **Actions → Deploy to server → Run workflow**. If the secrets aren't set, the workflow just skips with a notice.
 
