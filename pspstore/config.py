@@ -1,0 +1,21 @@
+import os
+
+def _env(name, default):
+    return os.environ.get(name, default)
+
+SERVER_IP = _env("PSP_SERVER_IP", "127.0.0.1")
+NP_ENV = _env("PSP_NP_ENV", "np")  # value substituted for %s in firmware URL templates
+DNS_PORT = int(_env("PSP_DNS_PORT", "53"))
+DNS_UPSTREAM = _env("PSP_DNS_UPSTREAM", "1.1.1.1")
+HTTP_PORT = int(_env("PSP_HTTP_PORT", "80"))
+HTTPS_PORT = int(_env("PSP_HTTPS_PORT", "443"))
+DB_PATH = _env("PSP_DB_PATH", "data/store.db")
+CONTENT_DIR = _env("PSP_CONTENT_DIR", "content")
+CERT_DIR = _env("PSP_CERT_DIR", "certs")
+LATEST_FW = _env("PSP_LATEST_FW", "6.61")
+
+# Sony zones whose names were found in the decrypted 6.61 firmware (see docs/PROTOCOL.md).
+REDIRECT_ZONES = [z.strip().lower() for z in _env(
+    "PSP_REDIRECT_ZONES",
+    "ac.playstation.net,dl.playstation.net,psp.update.playstation.org,"
+    "playstation.net,playstation.org,dnas.playstation.org").split(",") if z.strip()]
