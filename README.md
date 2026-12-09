@@ -1,6 +1,6 @@
 # PSP Custom Store Backend
 
-A self-hosted replacement backend for the PSP's built-in **PlayStation Store** icon. It uses **DNS redirection only**: no plugins, no CFW, no patched firmware. Python 3.11, Flask, dnslib and SQLite.
+A self-hosted replacement backend for the PSP's built-in **PlayStation Store** icon. It uses **DNS redirection only**: no plugins, no CFW, no patched firmware. Plain Python 3.9+ (Flask, dnslib, SQLite).
 
 ## Components
 - `pspstore/dns_server.py`: answers every Sony zone found in firmware 6.61 (`*.ac.playstation.net`, `*.dl.playstation.net`, `*.psp.update.playstation.org`, `*.playstation.net/.org`) with `PSP_SERVER_IP`. All other names are forwarded to `PSP_DNS_UPSTREAM`.
@@ -8,14 +8,40 @@ A self-hosted replacement backend for the PSP's built-in **PlayStation Store** i
 - `pspstore/db.py`: SQLite catalog, accounts (PBKDF2), sessions, cart, a wallet that holds server-side credit only, entitlements and one-time download tokens. Downloads support HTTP Range so they can resume.
 - `scripts/gen_certs.py`: generates a custom CA and a wildcard server certificate. **Read [docs/TLS.md](docs/TLS.md) first.**
 
-## Run
+## Run (native Python, Linux / macOS / Windows)
+Requirements: Python 3.9 or newer. All settings are environment variables; optionally copy `.env.example` to `.env` (in the folder you start from) and edit it. Real environment variables override `.env`. At minimum set `PSP_SERVER_IP` to this machine's IP as the PSP sees it.
+
+**Quick start with the launchers.** On first run they create `.venv`, install `requirements.txt` and generate certs into `certs/` if missing:
+- Linux/macOS: `sudo ./run.sh` (or use setcap, below, and run `./run.sh` without sudo)
+- Windows: open **Command Prompt as Administrator**, then `run.bat`
+
+**Manual steps** (equivalent):
 ```sh
-PSP_SERVER_IP=192.168.1.50 docker compose up -d --build
-docker compose exec pspstore python -m pspstore add-user me@example.com secret 1000
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt          # Windows: .venv\Scripts\pip install -r requirements.txt
+.venv/bin/python scripts/gen_certs.py certs         # optional, enables HTTPS (see docs/TLS.md)
+PSP_SERVER_IP=192.168.1.50 .venv/bin/python -m pspstore
+.venv/bin/python -m pspstore add-user me@example.com secret 1000   # create an account (wallet credit in cents)
 ```
+On Windows set variables with `set PSP_SERVER_IP=192.168.1.50` (cmd) or `$env:PSP_SERVER_IP="192.168.1.50"` (PowerShell), or just use `.env`.
+
+### Privileged ports (53/udp, 80, 443)
+The PSP always uses DNS port 53 and HTTP/HTTPS 80/443, so the server must bind them:
+- **Run as admin/root:** `sudo ./run.sh` (Linux/macOS) or an Administrator prompt on Windows. Allow Python through Windows Firewall / macOS firewall when asked.
+- **Linux without root:** grant the bind capability to the venv's real interpreter once (`.venv/bin/python` is a symlink, so resolve it):
+  `sudo setcap 'cap_net_bind_service=+ep' "$(readlink -f .venv/bin/python)"`
+  This applies to every script run by that interpreter binary (often the system `/usr/bin/python3.X`); remove with `sudo setcap -r <same path>`. Alternatively use the systemd unit below, which grants the capability only to this service.
+- **macOS:** since 10.14 non-root processes may bind ports below 1024 on all interfaces, so `./run.sh` often works without sudo; use sudo if you get "Permission denied".
+- **Port 53 already in use:** on Ubuntu/Debian `systemd-resolved` listens on 127.0.0.53:53. Set `DNSStubListener=no` in `/etc/systemd/resolved.conf` and `sudo systemctl restart systemd-resolved`. On Windows, stop any local DNS server (e.g. the "DNS Server" role or Internet Connection Sharing).
+- **Local testing only:** set `PSP_DNS_PORT=5353 PSP_HTTP_PORT=8080 PSP_HTTPS_PORT=8443` (a real PSP cannot use these).
+
+### Always-on hosting on Linux (systemd)
+`contrib/pspstore.service` is an example unit. It runs as a normal user with `AmbientCapabilities=CAP_NET_BIND_SERVICE`, reads `.env` and restarts on failure. Edit `User`/paths, run `./run.sh` once to create `.venv` and `certs/`, then:
+`sudo cp contrib/pspstore.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now pspstore` (logs: `journalctl -u pspstore -f`).
+
 To add content, place files in `content/` and insert rows into `products` (`data/store.db`). Place an official update `EBOOT.PBP` at `content/firmware/EBOOT.PBP` to serve updates.
 Environment variables: `PSP_SERVER_IP`, `PSP_DNS_UPSTREAM`, `PSP_NP_ENV` (default `np`), `PSP_HTTP_PORT`, `PSP_HTTPS_PORT`, `PSP_DNS_PORT`, `PSP_DB_PATH`, `PSP_CONTENT_DIR`, `PSP_CERT_DIR`, `PSP_LATEST_FW`, `PSP_REDIRECT_ZONES`.
-Tests: `pip install -r requirements.txt && python -m pytest`.
+Tests: `.venv/bin/python -m pytest` (from the repo root).
 
 ## PSP setup (OFW 6.60/6.61)
 Settings > Network Settings > Infrastructure Mode > [New Connection] (or edit an existing one) > SSID/security as usual > Address Settings: **Custom** > IP Address Setting: Automatic > DNS Setting: **Manual** > Primary DNS = `PSP_SERVER_IP`, Secondary DNS = `0.0.0.0` (a real secondary would bypass the redirect) > Proxy: Do Not Use > Save. Run "Test Connection": it fetches `fj00.psp.update.playstation.org/networktest/trial.txt` from this server. Then open the PlayStation Store icon on the XMB.

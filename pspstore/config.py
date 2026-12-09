@@ -1,5 +1,22 @@
 import os
 
+def _load_dotenv(path):
+    """Minimal KEY=VALUE loader (no dependency). Real environment variables take precedence."""
+    if not os.path.isfile(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            if key.startswith("export "):
+                key = key[7:].strip()
+            os.environ.setdefault(key, val.strip().strip('"').strip("'"))
+
+_load_dotenv(os.environ.get("PSP_ENV_FILE", ".env"))
+
 def _env(name, default):
     return os.environ.get(name, default)
 
