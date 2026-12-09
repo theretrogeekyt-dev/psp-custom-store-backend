@@ -24,6 +24,9 @@ from cryptography.x509.oid import NameOID, ExtendedKeyUsageOID
 
 out = sys.argv[1] if len(sys.argv) > 1 else "certs"
 os.makedirs(out, exist_ok=True)
+existing = [n for n in ("ca.key", "ca.crt", "server.key", "server.crt", "ca.der") if os.path.lexists(os.path.join(out, n))]
+if existing:
+    raise SystemExit("Refusing to overwrite certificate material: " + ", ".join(existing))
 env = os.environ.get("PSP_NP_ENV", "np")
 
 # Explicit hostnames the firmware connects to, plus wildcards that cover each sub-zone.
@@ -45,7 +48,8 @@ now = datetime.datetime.now(datetime.timezone.utc)
 digest = hashes.SHA1() if os.environ.get("PSP_CERT_SHA1") else hashes.SHA256()
 
 def save(name, obj, key=False):
-    with open(os.path.join(out, name), "wb") as f:
+    fd = os.open(os.path.join(out, name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600 if key else 0o644)
+    with os.fdopen(fd, "wb") as f:
         f.write(obj.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.TraditionalOpenSSL,
                 serialization.NoEncryption()) if key else obj.public_bytes(serialization.Encoding.PEM))
 
@@ -85,7 +89,7 @@ crt = (x509.CertificateBuilder()
 
 save("ca.key", ca_key, True); save("ca.crt", ca)
 save("server.key", key, True); save("server.crt", crt)
-with open(os.path.join(out, "ca.der"), "wb") as f:
+with open(os.path.join(out, "ca.der"), "xb") as f:
     f.write(ca.public_bytes(serialization.Encoding.DER))
 print("wrote", out, "- leaf CN", leaf_cn, "- digest", digest.name)
 print("SAN:", ", ".join(names))
