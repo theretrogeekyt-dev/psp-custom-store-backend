@@ -11,11 +11,16 @@ GitHub can't provide either one:
 - **Codespaces** also accepts no inbound connections, sleeps when idle, and only forwards HTTP through a proxy, with no UDP.
 
 The setup below is the closest thing to "running on GitHub":
-- **GitHub** holds the code and runs the tests (`.github/workflows/ci.yml`).
+- **GitHub** holds the code and runs the tests (`ci.yml`).
 - **A small always-on cloud server** with a public IP runs the backend.
-- **GitHub Actions** redeploys that server automatically on every push to `main` (`.github/workflows/deploy.yml`).
+- **GitHub Actions** redeploys that server automatically on every push to `main` (`deploy.yml`, see step 0).
 
 Once that's in place, you never need your PC.
+
+## 0. Activate the GitHub workflows (one time)
+The workflow files are in `contrib/github-workflows/` because the Abacus.AI GitHub App can't write to `.github/workflows/` without the extra **Workflows** permission. To activate them, use either option:
+- **Option A:** on GitHub, create `.github/workflows/ci.yml` and `.github/workflows/deploy.yml` (Add file → Create new file) and paste in the contents of the two files.
+- **Option B:** grant the App **Workflows: Read and write** at https://github.com/apps/abacusai/installations/select_target and ask the agent to move them.
 
 ## 1. Get a server with a public IPv4 address
 Any Ubuntu 22.04/24.04 or Debian 12 VM works. 1 vCPU and 512 MB–1 GB RAM is enough.
